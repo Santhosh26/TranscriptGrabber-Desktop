@@ -1,6 +1,6 @@
 {
   "name": "transcript-grabber-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Beautiful YouTube Transcript Extractor — Desktop App",
   "main": "dist/main/main.js",
   "scripts": {

@@ -432,8 +432,8 @@ async function onLanguageChange() {
 
     currentData = data;
     renderResult(data);
-  } catch {
-    // Keep old content on failure
+  } catch (err) {
+    showError(err.message || 'Failed to load transcript for selected language');
   } finally {
     showLoading(false);
   }

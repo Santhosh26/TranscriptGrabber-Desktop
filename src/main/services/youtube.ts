@@ -1,5 +1,21 @@
 import type { CaptionTrack, TranscriptSegment } from '../../shared/types';
 
+// Default timeout for all YouTube HTTP requests (30 seconds)
+const FETCH_TIMEOUT_MS = 30_000;
+
+function fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  return fetch(url, { ...init, signal: controller.signal })
+    .catch((err) => {
+      if (err.name === 'AbortError') {
+        throw new Error('Request timed out — YouTube took too long to respond. Check your internet connection and try again.');
+      }
+      throw err;
+    })
+    .finally(() => clearTimeout(timer));
+}
+
 // User-Agent for watch page (desktop to get full metadata + captions)
 const DESKTOP_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -38,7 +54,7 @@ function extractApiKeyFromHtml(html: string): string | null {
 
 async function fetchApiKeyFromHomepage(): Promise<string | null> {
   try {
-    const response = await fetch('https://www.youtube.com/', {
+    const response = await fetchWithTimeout('https://www.youtube.com/', {
       headers: {
         'User-Agent': DESKTOP_USER_AGENT,
         'Accept-Language': 'en-US,en;q=0.9',
@@ -145,7 +161,7 @@ async function fetchWatchPageData(videoId: string): Promise<{
   captionTracks: CaptionTrack[];
   apiKey: string;
 }> {
-  const response = await fetch(`https://www.youtube.com/watch?v=${videoId}`, {
+  const response = await fetchWithTimeout(`https://www.youtube.com/watch?v=${videoId}`, {
     headers: {
       'User-Agent': DESKTOP_USER_AGENT,
       'Accept-Language': 'en-US,en;q=0.9',
@@ -314,7 +330,7 @@ async function fetchViaAndroidPlayer(
   lang: string,
   apiKey: string
 ): Promise<TranscriptSegment[]> {
-  const response = await fetch(
+  const response = await fetchWithTimeout(
     `https://www.youtube.com/youtubei/v1/player?key=${apiKey}`,
     {
       method: 'POST',
@@ -357,7 +373,7 @@ async function fetchViaAndroidPlayer(
   }
 
   // Fetch the XML from the baseUrl
-  const xmlResp = await fetch(selectedTrack.baseUrl, {
+  const xmlResp = await fetchWithTimeout(selectedTrack.baseUrl, {
     headers: { 'User-Agent': ANDROID_USER_AGENT },
   });
 
@@ -377,7 +393,7 @@ async function fetchViaAndroidPlayer(
  * Fetch transcript via baseUrl from watch page (fallback).
  */
 async function fetchViaTimedtextXml(captionTrack: CaptionTrack): Promise<TranscriptSegment[]> {
-  const response = await fetch(captionTrack.baseUrl, {
+  const response = await fetchWithTimeout(captionTrack.baseUrl, {
     headers: {
       'User-Agent': DESKTOP_USER_AGENT,
       'Accept-Language': 'en-US,en;q=0.9',
@@ -475,7 +491,7 @@ export interface PlaylistVideo {
  * Fetch the list of videos in a YouTube playlist.
  */
 export async function fetchPlaylistVideos(playlistId: string): Promise<PlaylistVideo[]> {
-  const response = await fetch(`https://www.youtube.com/playlist?list=${playlistId}`, {
+  const response = await fetchWithTimeout(`https://www.youtube.com/playlist?list=${playlistId}`, {
     headers: {
       'User-Agent': DESKTOP_USER_AGENT,
       'Accept-Language': 'en-US,en;q=0.9',

@@ -183,8 +183,8 @@ export function clearHistory(): void {
  */
 export function getStorageStats(): { totalTranscripts: number; totalWords: number } {
   const row = getDb().prepare(
-    `SELECT COUNT(*) as count, COALESCE(SUM(LENGTH(full_text) - LENGTH(REPLACE(full_text, ' ', '')) + 1), 0) as words
-     FROM transcripts`
+    `SELECT COUNT(*) as count, COALESCE(SUM(LENGTH(TRIM(full_text)) - LENGTH(REPLACE(TRIM(full_text), ' ', '')) + 1), 0) as words
+     FROM transcripts WHERE LENGTH(TRIM(full_text)) > 0`
   ).get() as any;
 
   return {
