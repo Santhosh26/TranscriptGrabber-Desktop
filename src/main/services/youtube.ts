@@ -12,6 +12,66 @@ const ANDROID_USER_AGENT =
 const CONSENT_COOKIES =
   'CONSENT=YES+cb.20210328-17-p0.en+FX+123; SOCS=CAISNQgDEitib3FfaWRlbnRpdHlmcm9udGVuZHVpc2VydmVyXzIwMjMwODI5LjA3X3AxGgJlbiACGgYIgJnOlwY';
 
+// ---------------------------------------------------------------------------
+// Self-healing Innertube API Key Manager
+// The API key is extracted fresh from YouTube pages. No hardcoded keys.
+// If the cached key fails, it's invalidated and re-extracted on next request.
+// ---------------------------------------------------------------------------
+
+const API_KEY_PATTERNS = [
+  /"INNERTUBE_API_KEY":\s*"([a-zA-Z0-9_-]+)"/,
+  /"innertubeApiKey":\s*"([a-zA-Z0-9_-]+)"/,
+  /ytcfg\.set\(\{[^}]*"INNERTUBE_API_KEY":\s*"([a-zA-Z0-9_-]+)"/,
+];
+
+let cachedApiKey: string | null = null;
+let apiKeyFetchedAt = 0;
+const API_KEY_MAX_AGE_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+function extractApiKeyFromHtml(html: string): string | null {
+  for (const pattern of API_KEY_PATTERNS) {
+    const match = html.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+async function fetchApiKeyFromHomepage(): Promise<string | null> {
+  try {
+    const response = await fetch('https://www.youtube.com/', {
+      headers: {
+        'User-Agent': DESKTOP_USER_AGENT,
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cookie': CONSENT_COOKIES,
+      },
+    });
+    if (!response.ok) return null;
+    const html = await response.text();
+    return extractApiKeyFromHtml(html);
+  } catch {
+    return null;
+  }
+}
+
+function cacheApiKey(key: string): void {
+  cachedApiKey = key;
+  apiKeyFetchedAt = Date.now();
+}
+
+export function invalidateApiKey(): void {
+  cachedApiKey = null;
+  apiKeyFetchedAt = 0;
+}
+
+function getCachedApiKey(): string | null {
+  if (!cachedApiKey) return null;
+  if (Date.now() - apiKeyFetchedAt > API_KEY_MAX_AGE_MS) {
+    cachedApiKey = null;
+    return null;
+  }
+  return cachedApiKey;
+}
+
 /**
  * Extract a YouTube video ID from various URL formats.
  */
@@ -170,9 +230,24 @@ async function fetchWatchPageData(videoId: string): Promise<{
     kind: track.kind || '',
   }));
 
-  // Extract INNERTUBE_API_KEY
-  const apiKeyMatch = html.match(/"INNERTUBE_API_KEY":\s*"([a-zA-Z0-9_-]+)"/);
-  const apiKey = apiKeyMatch ? apiKeyMatch[1] : 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8';
+  // Extract INNERTUBE_API_KEY — try cached, then watch page, then homepage
+  let apiKey = getCachedApiKey();
+  if (!apiKey) {
+    apiKey = extractApiKeyFromHtml(html);
+    if (apiKey) {
+      cacheApiKey(apiKey);
+    } else {
+      // Watch page extraction failed — try YouTube homepage as fallback
+      apiKey = await fetchApiKeyFromHomepage();
+      if (apiKey) {
+        cacheApiKey(apiKey);
+      }
+    }
+  }
+
+  if (!apiKey) {
+    throw new Error('Could not extract YouTube API key — YouTube may have changed their page structure. Please update TranscriptGrabber to the latest version.');
+  }
 
   return { title, channelName, durationSeconds, captionTracks, apiKey };
 }
@@ -211,6 +286,12 @@ export async function fetchTranscriptText(
       return await fetchViaAndroidPlayer(videoId, captionTrack.languageCode, apiKey);
     } catch (err: any) {
       errors.push(`android-player: ${err.message}`);
+
+      // If the /player endpoint returned 403 or similar, the API key may be stale.
+      // Invalidate it so the next getVideoInfo() call extracts a fresh one.
+      if (err.message.includes('403') || err.message.includes('401')) {
+        invalidateApiKey();
+      }
     }
   }
 

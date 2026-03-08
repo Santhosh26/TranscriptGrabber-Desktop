@@ -37,5 +37,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('load-video', (_event, videoId: string, lang: string) => callback(videoId, lang));
   },
 
+  // Auto-update notification
+  onUpdateReady: (callback: (version: string) => void) => {
+    ipcRenderer.on('update-ready', (_event, version: string) => callback(version));
+  },
+
   platform: process.platform,
 });

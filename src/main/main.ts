@@ -3,6 +3,7 @@ import * as path from 'path';
 import { registerIpcHandlers } from './ipc-handlers';
 import { initStorage, closeStorage } from './services/storage';
 import { createTray, destroyTray, updateTrayMenu } from './tray';
+import { initAutoUpdater } from './updater';
 
 let mainWindow: BrowserWindow | null = null;
 let isQuitting = false;
@@ -54,6 +55,7 @@ app.whenReady().then(() => {
   registerIpcHandlers();
   createWindow();
   createTray(getMainWindow);
+  initAutoUpdater();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
