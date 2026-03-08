@@ -44,5 +44,5 @@ nsis:
 npmRebuild: true
 publish:
   provider: github
-  owner: santg
+  owner: Santhosh26
   repo: TranscriptGrabber-Desktop
