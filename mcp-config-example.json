@@ -1,0 +1,13 @@
+{
+  "_comment": "Add this to your MCP client configuration to use TranscriptGrabber as an MCP server.",
+  "_claude_desktop": "For Claude Desktop: Settings > Developer > Edit Config (claude_desktop_config.json)",
+  "_claude_code": "For Claude Code: claude mcp add transcript-grabber -- node C:/Users/santg/my-repo/TranscriptGrabber-Desktop/dist/mcp/server.js",
+  "_openclaw": "For OpenClaw: add to your MCP servers config",
+
+  "mcpServers": {
+    "transcript-grabber": {
+      "command": "node",
+      "args": ["C:/Users/santg/my-repo/TranscriptGrabber-Desktop/dist/mcp/server.js"]
+    }
+  }
+}

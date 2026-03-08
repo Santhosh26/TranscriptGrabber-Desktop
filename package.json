@@ -1,0 +1,32 @@
+{
+  "name": "transcript-grabber-desktop",
+  "version": "1.0.0",
+  "description": "Beautiful YouTube Transcript Extractor — Desktop App",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "build:ts": "tsc",
+    "start": "npm run build:ts && electron .",
+    "dev": "tsc && electron .",
+    "build": "tsc && electron-builder",
+    "build:win": "tsc && electron-builder --win",
+    "build:mac": "tsc && electron-builder --mac",
+    "build:linux": "tsc && electron-builder --linux",
+    "mcp": "node dist/mcp/server.js",
+    "mcp:build": "tsc"
+  },
+  "author": "Santhosh Kumar",
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.3",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.0.0",
+    "electron": "^35.0.0",
+    "electron-builder": "^25.0.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "better-sqlite3": "^12.6.2",
+    "zod": "^4.3.6"
+  }
+}

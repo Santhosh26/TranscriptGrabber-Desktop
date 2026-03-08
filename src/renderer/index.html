@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TranscriptGrabber</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Custom Title Bar (Windows/Linux only — hidden on macOS) -->
+  <div id="title-bar" class="title-bar">
+    <div class="title-bar-drag">
+      <svg class="title-bar-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+      </svg>
+      <span class="title-bar-text">TranscriptGrabber</span>
+    </div>
+    <div class="title-bar-controls">
+      <button id="btn-history" class="title-btn" aria-label="Toggle history" title="History (Ctrl+H)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </button>
+      <button id="btn-minimize" class="title-btn" aria-label="Minimize">
+        <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button id="btn-maximize" class="title-btn" aria-label="Maximize">
+        <svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+      </button>
+      <button id="btn-close" class="title-btn title-btn--close" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.2"/><line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- History Sidebar -->
+  <aside id="history-sidebar" class="history-sidebar">
+    <div class="history-header">
+      <h3 class="history-title">History</h3>
+      <button id="history-close-btn" class="history-close-btn" aria-label="Close history">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="history-search-wrapper">
+      <input type="text" id="history-search-input" class="history-search" placeholder="Search history...">
+    </div>
+    <div id="history-stats" class="history-stats"></div>
+    <div id="history-list" class="history-list">
+      <p class="history-empty">No transcripts yet.</p>
+    </div>
+    <div class="history-footer">
+      <button id="history-clear-btn" class="history-clear-btn">Clear all</button>
+    </div>
+  </aside>
+
+  <!-- Drop Zone Overlay -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-overlay-content">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
+      </svg>
+      <p>Drop YouTube URL here</p>
+    </div>
+  </div>
+
+  <!-- Atmospheric background blobs -->
+  <div class="bg-glow" aria-hidden="true">
+    <div class="bg-blob bg-blob--amber"></div>
+    <div class="bg-blob bg-blob--orange"></div>
+    <div class="bg-blob bg-blob--cyan"></div>
+  </div>
+
+  <div class="app">
+    <header class="hero">
+      <div class="hero-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        YouTube Transcript Tool
+      </div>
+      <h1 class="hero-title"><span class="text-gradient">Transcript</span>Grabber</h1>
+      <p class="hero-tagline">Paste a YouTube URL. Get the full transcript in seconds.</p>
+    </header>
+
+    <main>
+      <!-- Search Input -->
+      <div class="search-section">
+        <div class="search-bar">
+          <div class="search-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+          </div>
+          <input
+            type="text"
+            id="url-input"
+            placeholder="youtube.com/watch?v=dQw4w9WgXcQ"
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button id="fetch-btn">
+            <span class="btn-label">Grab</span>
+            <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+        <div class="search-actions">
+          <p class="search-hint">Press <kbd>Enter</kbd> to grab</p>
+          <button id="batch-open-btn" class="batch-open-btn" title="Batch Mode — grab multiple videos at once">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Batch
+          </button>
+        </div>
+        <div id="error-message" class="error-toast hidden"></div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loading" class="loading hidden">
+        <div class="loader">
+          <div class="loader-ring"></div>
+        </div>
+        <p>Fetching transcript from YouTube...</p>
+      </div>
+
+      <!-- Controls (shown after fetch) -->
+      <div id="controls" class="controls-panel hidden">
+        <div class="video-info">
+          <a id="video-thumb-link" class="video-thumb-link hidden" href="#" target="_blank" rel="noopener" title="Open on YouTube">
+            <img id="video-thumbnail" class="video-thumbnail" alt="">
+            <svg class="video-thumb-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          </a>
+          <div class="video-info-text">
+            <div class="video-info-header">
+              <h2 id="video-title" class="video-title"></h2>
+              <span id="cache-badge" class="cache-badge hidden"></span>
+            </div>
+            <div class="video-meta">
+              <span id="video-channel" class="channel"></span>
+              <span id="video-duration" class="channel"></span>
+              <span id="caption-type" class="badge"></span>
+            </div>
+          </div>
+        </div>
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="language-select">Language</label>
+            <div class="select-wrapper">
+              <select id="language-select"></select>
+              <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="format-select">Format</label>
+            <div class="select-wrapper">
+              <select id="format-select">
+                <option value="timestamped">Timestamped</option>
+                <option value="plain">Plain Text</option>
+                <option value="srt">SRT</option>
+              </select>
+              <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+          </div>
+          <button id="copy-btn" class="copy-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy</span>
+          </button>
+          <button id="download-txt-btn" class="btn-secondary" title="Download as TXT">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>TXT</span>
+          </button>
+          <button id="download-srt-btn" class="btn-secondary" title="Download as SRT">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>SRT</span>
+          </button>
+        </div>
+        <!-- Stats bar -->
+        <div id="stats-bar" class="stats-bar hidden">
+          <span id="word-count" class="stat-item"></span>
+          <span class="stat-separator">&bull;</span>
+          <span id="segment-count" class="stat-item"></span>
+          <span class="stat-separator">&bull;</span>
+          <span id="read-time" class="stat-item"></span>
+        </div>
+        <!-- Transcript search -->
+        <div id="search-bar" class="transcript-search hidden">
+          <input type="text" id="transcript-search-input" placeholder="Search in transcript..." class="search-input">
+          <button id="search-clear-btn" class="search-clear-btn hidden">&times;</button>
+        </div>
+      </div>
+
+      <!-- Transcript Display -->
+      <div id="transcript-section" class="transcript-section hidden">
+        <div class="transcript-card">
+          <pre id="transcript-output"></pre>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>TranscriptGrabber Desktop</p>
+    </footer>
+  </div>
+
+  <!-- Clipboard Detection Bar -->
+  <div id="clipboard-bar" class="clipboard-bar hidden">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+    <span id="clipboard-bar-text">YouTube URL detected</span>
+    <button id="clipboard-grab-btn" class="clipboard-grab-btn">Grab</button>
+    <button id="clipboard-dismiss-btn" class="clipboard-dismiss-btn">&times;</button>
+  </div>
+
+  <!-- Batch Mode Modal -->
+  <div id="batch-modal" class="batch-modal hidden">
+    <div class="batch-modal-backdrop"></div>
+    <div class="batch-modal-content">
+      <div class="batch-modal-header">
+        <h3>Batch Mode</h3>
+        <button id="batch-close-btn" class="batch-close-btn">&times;</button>
+      </div>
+      <p class="batch-description">Paste YouTube URLs, one per line. Playlist URLs will be expanded automatically.</p>
+      <textarea id="batch-urls" class="batch-textarea" rows="6" placeholder="https://youtube.com/watch?v=...&#10;https://youtube.com/watch?v=...&#10;https://youtube.com/playlist?list=..."></textarea>
+      <div id="batch-progress" class="batch-progress hidden">
+        <div class="batch-progress-bar">
+          <div id="batch-progress-fill" class="batch-progress-fill"></div>
+        </div>
+        <span id="batch-progress-text" class="batch-progress-text">0 / 0</span>
+      </div>
+      <div id="batch-results" class="batch-results hidden"></div>
+      <div class="batch-actions">
+        <button id="batch-start-btn" class="batch-start-btn">Start Batch</button>
+        <button id="batch-export-btn" class="batch-export-btn hidden">Export All</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
